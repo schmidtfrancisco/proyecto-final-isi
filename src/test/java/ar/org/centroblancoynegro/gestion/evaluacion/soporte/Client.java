@@ -66,4 +66,48 @@ public final class Client {
             throw new AssertionError("No se pudo conectar con la aplicación", e);
         }
     }
+
+    /** GET a cualquier dirección de la API. */
+    public HttpResponse<String> get(String route) {
+        return send(HttpRequest.newBuilder(uri(route)).GET().build());
+    }
+
+    /** POST con cuerpo JSON, con el token CSRF como lo manda Angular. */
+    public HttpResponse<String> post(String route, String json) {
+        return send(conCsrf(route)
+                .header("Content-Type", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofString(json))
+                .build());
+    }
+
+    /** POST sin cuerpo (acciones como desactivar), con el token CSRF. */
+    public HttpResponse<String> post(String route) {
+        return send(conCsrf(route)
+                .POST(HttpRequest.BodyPublishers.noBody())
+                .build());
+    }
+
+    /** PUT con cuerpo JSON, con el token CSRF. */
+    public HttpResponse<String> put(String route, String json) {
+        return send(conCsrf(route)
+                .header("Content-Type", "application/json")
+                .PUT(HttpRequest.BodyPublishers.ofString(json))
+                .build());
+    }
+
+    /** DELETE, con el token CSRF. */
+    public HttpResponse<String> delete(String route) {
+        return send(conCsrf(route).DELETE().build());
+    }
+
+    /** Arma el pedido con el encabezado X-XSRF-TOKEN. Si todavía no hay token, lo pide a /me. */
+    private HttpRequest.Builder conCsrf(String route) {
+        boolean hayToken = cookies.getCookieStore().getCookies().stream()
+                .anyMatch(c -> c.getName().equals("XSRF-TOKEN"));
+        if (!hayToken) {
+            me();
+        }
+        return HttpRequest.newBuilder(uri(route)).header("X-XSRF-TOKEN", cookie("XSRF-TOKEN"));
+    }
+
 }
