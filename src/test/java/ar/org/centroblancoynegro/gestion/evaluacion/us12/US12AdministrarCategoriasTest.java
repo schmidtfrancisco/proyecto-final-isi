@@ -586,7 +586,7 @@ class US12AdministrarCategoriasTest {
         return jdbc.queryForObject(
                 "INSERT INTO members (person_id, member_number, member_category_id, status, joined_on, left_on) "
                         + "VALUES (?, ?, ?, CAST(? AS member_status), DATE '2020-01-01', ?) RETURNING id",
-                Long.class, person, String.valueOf(100 + n), categoryId,
+                Long.class, person, 100 + n, categoryId,
                 active ? "ACTIVE" : "INACTIVE",
                 active ? null : java.sql.Date.valueOf("2025-06-30"));
     }
