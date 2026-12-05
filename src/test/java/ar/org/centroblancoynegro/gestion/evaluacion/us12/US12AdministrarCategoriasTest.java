@@ -374,7 +374,7 @@ class US12AdministrarCategoriasTest {
                   "minAge": null, "maxAge": null, "incomeAccountId": null, "chargesEnrollment": false }
                 """);
 
-        Errors.verify(response, 409, "DUPLICATE_VALUE");
+        Errors.verify(response, 409, "DUPLICATED_VALUE");
         assertThat((List<String>) JsonPath.read(response.body(), "$.details.fields")).containsExactly("code");
         assertThat(categoryCount()).isEqualTo(1);
     }
@@ -389,7 +389,7 @@ class US12AdministrarCategoriasTest {
                   "minAge": null, "maxAge": null, "incomeAccountId": null, "chargesEnrollment": false }
                 """);
 
-        Errors.verify(response, 409, "DUPLICATE_VALUE");
+        Errors.verify(response, 409, "DUPLICATED_VALUE");
         assertThat((List<String>) JsonPath.read(response.body(), "$.details.fields")).containsExactly("name");
         assertThat(categoryCount()).isEqualTo(1);
     }
@@ -404,7 +404,7 @@ class US12AdministrarCategoriasTest {
                   "minAge": null, "maxAge": null, "incomeAccountId": null, "chargesEnrollment": false }
                 """);
 
-        Errors.verify(response, 409, "DUPLICATE_VALUE");
+        Errors.verify(response, 409, "DUPLICATED_VALUE");
         assertThat((List<String>) JsonPath.read(response.body(), "$.details.fields"))
                 .containsExactlyInAnyOrder("code", "name");
     }
@@ -420,7 +420,7 @@ class US12AdministrarCategoriasTest {
                   "minAge": 18, "maxAge": 21, "incomeAccountId": %d, "chargesEnrollment": false }
                 """.formatted(incomeAccount));
 
-        Errors.verify(response, 409, "DUPLICATE_VALUE");
+        Errors.verify(response, 409, "DUPLICATED_VALUE");
         assertThat((List<String>) JsonPath.read(response.body(), "$.details.fields")).containsExactly("name");
         assertThat(categoryRow(id).get("name")).isEqualTo("Juvenil");
     }
