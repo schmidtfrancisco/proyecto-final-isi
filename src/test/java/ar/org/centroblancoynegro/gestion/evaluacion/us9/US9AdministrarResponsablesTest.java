@@ -352,7 +352,9 @@ class US9AdministrarResponsablesTest {
     @Test
     @DisplayName("No puede ser responsable de sí mismo: vincular al propio socio se rechaza")
     void noPuedeSerResponsableDeSiMismo() {
-        long person = createPerson("Rodrigo", "Sosa Bianchi", today.minusYears(14), null, null);
+        // Con todos los datos de un responsable, para que lo único que falle sea que es el propio socio.
+        long person = createPerson("Rodrigo", "Sosa Bianchi", today.minusYears(14), "rodrigo@correo.com.ar",
+                "351 602-0000");
         long member = createMember(person, "ACTIVE");
 
         Errors.verify(staff.post(guardians(member), linkExisting(person, null, null)), 409, "GUARDIAN_IS_MEMBER");
@@ -533,6 +535,7 @@ class US9AdministrarResponsablesTest {
         long person = createPerson("Lucas", "Villalba", today.minusYears(18), null, null);
         long member = createMember(person, "ACTIVE");
         long gabriela = createAdult("Gabriela", "Bianchi");
+        String emailBefore = (String) personRow(gabriela).get("email");
         long old = link(member, gabriela, "Madre", true); // de cuando era menor
         long marcelo = link(member, createAdult("Marcelo", "Sosa"), "Padre", false);
 
@@ -544,7 +547,7 @@ class US9AdministrarResponsablesTest {
         Errors.verify(staff.delete(guardians(member) + "/" + marcelo), 409, "MEMBER_NOT_MINOR");
         assertThat(countLinks(member)).isEqualTo(2);
         assertThat(linkRow(old).get("is_primary")).isEqualTo(true);
-        assertThat(personRow(gabriela).get("email")).isNull();
+        assertThat(personRow(gabriela).get("email")).isEqualTo(emailBefore);
     }
 
     @Test
@@ -743,9 +746,11 @@ class US9AdministrarResponsablesTest {
                 Long.class, firstName, lastName, documentNumber);
     }
 
-    /** Un adulto sin email ni teléfono: sirve para vincular cuando no importan esos datos. */
+    /** Un adulto con todos los datos que un responsable tiene que tener (fecha de nacimiento, email y teléfono). */
     private long createAdult(String firstName, String lastName) {
-        return createPerson(firstName, lastName, today.minusYears(40), null, null);
+        int document = nextDocument;
+        return createPerson(firstName, lastName, today.minusYears(40), "persona" + document + "@correo.com.ar",
+                "351 " + document % 1000 + "-" + document % 10000);
     }
 
     private long createMember(long personId, String status) {
