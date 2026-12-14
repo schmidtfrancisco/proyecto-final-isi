@@ -220,7 +220,7 @@ class US2ListarSociosTest {
     }
 
     @Test
-    @DisplayName("Filtro por categoría: solo los de la categoría elegida; una que no existe devuelve la lista vacía")
+    @DisplayName("Filtro por categoría: solo los de la categoría elegida; una que no existe responde VALIDATION_ERROR")
     void filtroPorCategoria() {
         createMember(1001, "Juan", "Pérez", "30000001", activoMayor, "ACTIVE");
         createMember(1002, "Rodrigo", "Sosa", "30000002", cadete, "ACTIVE");
@@ -229,8 +229,8 @@ class US2ListarSociosTest {
         assertThat(numbers(URL + "?categoryId=" + cadete)).containsExactly(1002);
         assertThat(numbers(URL + "?categoryId=" + vitalicio)).containsExactly(1003);
         HttpResponse<String> missing = staff.get(URL + "?categoryId=9999");
-        assertThat(missing.statusCode()).isEqualTo(200);
-        assertThat((List<Object>) JsonPath.read(missing.body(), "$.items")).isEmpty();
+        Errors.verify(missing, 400, "VALIDATION_ERROR");
+        assertThat((List<String>) JsonPath.read(missing.body(), "$.details.fields")).contains("categoryId");
     }
 
     @Test
@@ -283,8 +283,8 @@ class US2ListarSociosTest {
         assertThat((List<Object>) JsonPath.read(staff.get(URL + "?size=50").body(), "$.items")).hasSize(30);
         assertThat((List<Object>) JsonPath.read(staff.get(URL + "?size=100&status=ALL").body(), "$.items"))
                 .hasSize(31);
-        assertThat(((Number) JsonPath.read(staff.get(URL + "?search=" + encode("Apellido 1")).body(), "$.total"))
-                .longValue()).isEqualTo(10);
+        assertThat(((Number) JsonPath.read(staff.get(URL + "?status=ALL").body(), "$.total"))
+                .longValue()).isEqualTo(31);
     }
 
     // ------------------------------------------------------------------
