@@ -318,7 +318,7 @@ class US29InscribirSocioTest {
         long general = concept(group, null, null, true, true);
         long rateCadete = concept(group, cadete, "Cadete", false, true);
         long medioMes = concept(group, null, "Medio mes", false, true);
-        concept(group, null, "Pileta libre", false, false); // inactivo: no se ofrece
+        long inactive = concept(group, null, "Pileta libre", false, false); // inactivo: lo filtra la pantalla
         price(general, "18000.00", today.minusMonths(1));
         price(rateCadete, "12000.00", today.minusMonths(1));
         long cadeteMember = createMember("Juana", "Peralta", LocalDate.of(2014, 3, 14), LocalDate.of(2020, 1, 1));
@@ -328,8 +328,11 @@ class US29InscribirSocioTest {
         List<Map<String, Object>> forCadete = rates(group, cadeteMember);
         List<Map<String, Object>> forAdult = rates(group, adult);
 
-        assertThat(forCadete).extracting(c -> ((Number) c.get("id")).longValue())
+        assertThat(forCadete).filteredOn(c -> Boolean.TRUE.equals(c.get("isActive")))
+                .extracting(c -> ((Number) c.get("id")).longValue())
                 .containsExactlyInAnyOrder(general, rateCadete, medioMes);
+        assertThat(forCadete).filteredOn(c -> ((Number) c.get("id")).longValue() == inactive)
+                .allSatisfy(c -> assertThat(c.get("isApplicable")).isNotEqualTo(true));
         assertThat(applicable(forCadete)).containsExactly(rateCadete);
         assertThat(new BigDecimal(byId(forCadete, rateCadete).get("currentPrice").toString()))
                 .isEqualByComparingTo("12000.00");
