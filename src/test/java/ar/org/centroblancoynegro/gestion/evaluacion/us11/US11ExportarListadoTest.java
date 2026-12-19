@@ -276,11 +276,14 @@ class US11ExportarListadoTest {
 
         List<List<Object>> rows = excel("status=ALL");
         String pdf = pdfText("status=ALL");
+        // El PDF puede mostrar el DNI con puntos, como la pantalla: se compara sin ellos.
+        String pdfWithoutDots = pdf.replaceAll("(?<=\\d)\\.(?=\\d)", "");
 
         assertThat(rows).hasSize(2);
         for (List<Object> row : rows) {
             assertThat(pdf).contains(String.valueOf(((Number) row.get(NUMBER)).intValue()));
-            for (int column : List.of(NAME, DNI, CATEGORY, STATUS, EMAIL, PHONE)) {
+            assertThat(pdfWithoutDots).as("DNI").contains((String) row.get(DNI));
+            for (int column : List.of(NAME, CATEGORY, STATUS, EMAIL, PHONE)) {
                 if (row.get(column) != null) {
                     assertThat(pdf).as("columna %d", column).contains((String) row.get(column));
                 }
