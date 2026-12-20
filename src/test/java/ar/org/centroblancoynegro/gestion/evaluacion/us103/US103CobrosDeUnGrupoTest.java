@@ -585,7 +585,8 @@ class US103CobrosDeUnGrupoTest {
     }
 
     private static List<Long> chargeIds(String body, String itemsPath) {
-        List<Number> ids = JsonPath.read(body, itemsPath + ".chargeId");
+        String items = itemsPath.endsWith("]") ? itemsPath : itemsPath + "[*]";
+        List<Number> ids = JsonPath.read(body, items + ".chargeId");
         return ids.stream().map(Number::longValue).toList();
     }
 
@@ -651,9 +652,12 @@ class US103CobrosDeUnGrupoTest {
 
     /** Un cargo de actividad del grupo, con su inscripción. */
     private long activity(long memberId, YearMonth month, long groupId, long conceptId, String amount) {
-        long enrollment = jdbc.queryForObject("INSERT INTO enrollments (member_id, discipline_group_id, concept_id, "
-                + "enrolled_on) VALUES (?, ?, ?, DATE '2025-03-01') RETURNING id", Long.class, memberId, groupId,
-                conceptId);
+        List<Long> existing = jdbc.queryForList("SELECT id FROM enrollments WHERE member_id = ? "
+                + "AND discipline_group_id = ? AND ended_on IS NULL", Long.class, memberId, groupId);
+        long enrollment = !existing.isEmpty() ? existing.get(0)
+                : jdbc.queryForObject("INSERT INTO enrollments (member_id, discipline_group_id, concept_id, "
+                                      + "enrolled_on) VALUES (?, ?, ?, DATE '2025-03-01') RETURNING id", Long.class, memberId,
+                groupId, conceptId);
         return charge(memberId, month, "ACTIVITY", enrollment, conceptId, amount);
     }
 
@@ -710,10 +714,18 @@ class US103CobrosDeUnGrupoTest {
     /** Todo el texto que está arriba de la fila de encabezados (grupo, profesor, mes), más el nombre de la hoja. */
     private static String header(Sheet sheet) {
         StringBuilder text = new StringBuilder(sheet.getSheetName()).append(' ');
-        for (int r = 0; r < headerRow(sheet); r++) {
+        int first = headerRow(sheet);
+        int last = first + rows(sheet).size() + 1;
+        for (int r = 0; r <= sheet.getLastRowNum(); r++) {
             Row row = sheet.getRow(r);
-            if (row != null) {
-                row.forEach(cell -> text.append(text(cell)).append(' '));
+            if (row == null) {
+                continue;
+            }
+            boolean inTable = r >= first && r <= last;
+            for (Cell cell : row) {
+                if (!inTable || cell.getColumnIndex() > 3) {
+                    text.append(text(cell)).append(' ');
+                }
             }
         }
         return text.toString();
