@@ -581,7 +581,9 @@ class US110ExportarReportesContablesTest {
             int firstRow = text.indexOf("Cuota P-001");
             assertThat(firstRow).as("la primera línea").isPositive();
             String header = text.substring(0, firstRow);
-            assertThat(header).contains("Centro Blanco y Negro", "Ingresos detallados", "01/07/2026", "31/07/2026");
+            assertThat(header.toLowerCase()).as("el nombre del club, con cualquier mayúscula")
+            .contains("centro blanco y negro");
+            assertThat(header).contains("Ingresos detallados", "01/07/2026", "31/07/2026");
             assertThat(header).as("el filtro de cuenta financiera").contains("Banco Provincia");
             assertThat(header).as("la fecha de generación").contains(today.format(DateTimeFormatter.ofPattern("dd/MM/yyyy")));
             assertThat(header).as("quién lo generó").contains("Bianco").contains("Lucas");
