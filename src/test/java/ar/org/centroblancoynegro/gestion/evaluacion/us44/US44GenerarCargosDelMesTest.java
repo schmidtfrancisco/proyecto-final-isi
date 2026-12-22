@@ -479,7 +479,10 @@ class US44GenerarCargosDelMesTest {
         assertThat(charges(member)).hasSize(2).allSatisfy(row -> {
             assertThat(row).containsEntry("status", "PENDING");
             assertThat(row.get("payment_id")).isNull();
-            assertThat(row.get("due_date")).isEqualTo(Date.valueOf(thisMonth.atDay(10)));
+            // El vencimiento efectivo: el propio del cargo o, si no tiene, el del período (como lo leen los listados).
+            assertThat(jdbc.queryForList("SELECT COALESCE(c.due_date, bp.due_date) FROM charges c JOIN billing_periods bp "
+                    + "ON bp.id = c.billing_period_id WHERE c.member_id = ?", Date.class, member))
+                    .containsOnly(Date.valueOf(thisMonth.atDay(10)));
         });
     }
 
@@ -637,11 +640,13 @@ class US44GenerarCargosDelMesTest {
         assertThat((String) JsonPath.read(response.body(), "$.period.status")).isEqualTo("GENERATED");
         assertThat((Object) JsonPath.read(response.body(), "$.period.generatedAt")).isNotNull();
 
-        String list = staff.get("/api/billing-periods").body();
+        YearMonth next = thisMonth.plusMonths(1);
+        String list = staff.get("/api/billing-periods?year=" + thisMonth.getYear()).body();
+        String nextList = staff.get("/api/billing-periods?year=" + next.getYear()).body();
         assertThat(JsonPath.<List<Object>>read(list, "$[?(@.id == " + periodId(thisMonth) + ")].generatedAt"))
                 .hasSize(1).doesNotContainNull();
-        assertThat(JsonPath.<List<Object>>read(list, "$[?(@.id == " + periodId(thisMonth.plusMonths(1))
-                + ")].generatedAt")).containsOnlyNulls();
+        assertThat(JsonPath.<List<Object>>read(nextList, "$[?(@.id == " + periodId(next) + ")].generatedAt"))
+                .hasSize(1).containsOnlyNulls();
     }
 
     @Test
