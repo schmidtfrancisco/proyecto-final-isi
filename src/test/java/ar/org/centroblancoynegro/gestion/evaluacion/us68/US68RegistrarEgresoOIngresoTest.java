@@ -7,8 +7,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import ar.org.centroblancoynegro.gestion.evaluacion.soporte.Client;
 import ar.org.centroblancoynegro.gestion.evaluacion.soporte.Errors;
 import ar.org.centroblancoynegro.gestion.evaluacion.soporte.TestData;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 import com.jayway.jsonpath.JsonPath;
 import java.math.BigDecimal;
 import java.net.http.HttpResponse;
@@ -593,7 +593,7 @@ class US68RegistrarEgresoOIngresoTest {
     private static String json(Map<String, Object> body) {
         try {
             return JSON.writeValueAsString(body);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             throw new IllegalStateException(e);
         }
     }
