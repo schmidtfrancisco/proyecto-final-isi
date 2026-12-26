@@ -480,13 +480,13 @@ class US54VerYBuscarCobrosTest {
         assertThat(file.statusCode()).isEqualTo(200);
         try (Workbook workbook = new XSSFWorkbook(new ByteArrayInputStream(file.body()))) {
             Sheet sheet = workbook.getSheetAt(0);
-            String text = text(sheet);
+            String text = text(workbook);
             assertThat(text).contains("S-001241", "S-001242", "01/09/2026", "30/09/2026", "Almada", "Sosa")
                     .doesNotContain("S-001243");
             Cell amountCell = numericCellIn(rowWith(sheet, "S-001241"));
             assertThat(amountCell.getNumericCellValue()).isEqualTo(1234567.50);
             assertThat(amountCell.getCellStyle().getDataFormatString()).contains("#,##0").contains(".00");
-            Row total = rowWith(sheet, "Total");
+            Row total = totalRow(workbook);
             assertThat(numericCellIn(total).getNumericCellValue()).isEqualTo(1296567.50);
         }
     }
@@ -521,7 +521,7 @@ class US54VerYBuscarCobrosTest {
         try (Workbook workbook = new XSSFWorkbook(new ByteArrayInputStream(xlsx.body()))) {
             Sheet sheet = workbook.getSheetAt(0);
             assertThat(text(rowWith(sheet, "S-001239"))).contains("Anulado");
-            assertThat(numericCellIn(rowWith(sheet, "Total")).getNumericCellValue()).isEqualTo(62000);
+            assertThat(numericCellIn(totalRow(workbook)).getNumericCellValue()).isEqualTo(62000);
         }
         try (PDDocument document = Loader.loadPDF(pdf.body())) {
             String text = new PDFTextStripper().getText(document);
@@ -636,6 +636,36 @@ class US54VerYBuscarCobrosTest {
         List<Object> found = JsonPath.read(body, "$.totals." + breakdown + "[?(@.id == " + id + ")].amount");
         assertThat(found).as("%s %d", breakdown, id).hasSize(1);
         return new BigDecimal(found.get(0).toString());
+    }
+
+    /** El texto de todas las hojas del libro: los filtros y los totales pueden estar en cualquiera. */
+    private static String text(Workbook workbook) {
+        StringBuilder text = new StringBuilder();
+        for (Sheet sheet : workbook) {
+            text.append(text(sheet));
+        }
+        return text.toString();
+    }
+
+    /**
+     * La fila del total cobrado, en cualquier hoja: una celda de texto que empieza con «Total» y al lado un número.
+     * Así no se confunde con el encabezado de la columna «Total».
+     */
+    private static Row totalRow(Workbook workbook) {
+        for (Sheet sheet : workbook) {
+            for (Row row : sheet) {
+                boolean label = false;
+                boolean number = false;
+                for (Cell cell : row) {
+                    label |= cell.getCellType() == CellType.STRING && cell.getStringCellValue().trim().startsWith("Total");
+                    number |= cell.getCellType() == CellType.NUMERIC;
+                }
+                if (label && number) {
+                    return row;
+                }
+            }
+        }
+        throw new AssertionError("No hay ninguna fila de total con un importe numérico");
     }
 
     private static String text(Sheet sheet) {
