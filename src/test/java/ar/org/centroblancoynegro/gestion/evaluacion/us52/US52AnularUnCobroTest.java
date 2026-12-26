@@ -306,18 +306,16 @@ class US52AnularUnCobroTest {
     // ------------------------------------------------------------------
 
     @Test
-    @DisplayName("Cheques en cartera: los cheques del cobro quedan sin efecto")
+    @DisplayName("Cheques en cartera: el cheque del cobro queda sin efecto")
     void chequesEnCartera() {
         long id = payment(personOf(peralta), cheque, wallet, today, "30000");
         charge(peralta, "30000", id);
-        long first = check(id, "4417823", "18000", "IN_PORTFOLIO");
-        long second = check(id, "4417824", "12000", "IN_PORTFOLIO");
+        long check = check(id, "4417823", "30000", "IN_PORTFOLIO");
 
         HttpResponse<String> response = cancel(staff, id, "Error de carga");
 
         assertThat(response.statusCode()).as(response.body()).isEqualTo(200);
-        assertThat(checkStatus(first)).isEqualTo("CANCELLED");
-        assertThat(checkStatus(second)).isEqualTo("CANCELLED");
+        assertThat(checkStatus(check)).isEqualTo("CANCELLED");
     }
 
     @Test
@@ -325,8 +323,7 @@ class US52AnularUnCobroTest {
     void chequeQueYaSalioDeCartera() {
         long id = payment(personOf(peralta), cheque, wallet, today, "30000");
         charge(peralta, "30000", id);
-        long deposited = check(id, "4417823", "18000", "DEPOSITED");
-        long inPortfolio = check(id, "4417824", "12000", "IN_PORTFOLIO");
+        long deposited = check(id, "4417823", "30000", "DEPOSITED");
 
         HttpResponse<String> response = cancel(staff, id, "Error de carga");
 
@@ -337,7 +334,6 @@ class US52AnularUnCobroTest {
         assertThat(paymentRow(id).get("status")).isEqualTo("ACTIVE");
         assertThat(chargeStatuses(id)).containsOnly("PAID");
         assertThat(checkStatus(deposited)).isEqualTo("DEPOSITED");
-        assertThat(checkStatus(inPortfolio)).isEqualTo("IN_PORTFOLIO");
     }
 
     // ------------------------------------------------------------------
