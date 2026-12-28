@@ -753,11 +753,14 @@ class US76VerYBuscarChequesTest {
                 receivedTx = transaction("INCOME", incomeAccount, wallet, incomeOn, incomeParty, incomePartyName,
                         String.format("I-%06d", nextReceipt++));
             }
-            Long spentTx = expenseOn == null
-                    ? (direction.equals("ISSUED") ? transaction("EXPENSE", expenseAccount, bank, today.minusDays(2),
-                            thirdParty("Proveedor genérico " + number), null, null) : null)
-                    : transaction("EXPENSE", expenseAccount, direction.equals("ISSUED") ? bank : wallet, expenseOn,
-                            expenseParty, null, null);
+            Long spentTx = null;
+            if (expenseOn != null) {
+                spentTx = transaction("EXPENSE", expenseAccount, direction.equals("ISSUED") ? bank : wallet, expenseOn,
+                        expenseParty, null, null);
+                } else if (direction.equals("ISSUED")) {
+                spentTx = transaction("EXPENSE", expenseAccount, bank, today.minusDays(2),
+                        thirdParty("Proveedor genérico " + number), null, null);
+                }
             Long deposit = depositOn == null ? null
                     : jdbc.queryForObject("INSERT INTO account_transfers (from_financial_account_id, to_financial_account_id, "
                             + "transfer_date, amount, description, created_by_user_id) VALUES (?, ?, ?, ?, ?, ?) RETURNING id",
