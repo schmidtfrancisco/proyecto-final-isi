@@ -99,6 +99,9 @@ class US76VerYBuscarChequesTest {
         // CASCADE vacía también todo lo que apunta a estas tablas.
         jdbc.execute("TRUNCATE user_roles, users, people, accounts, financial_accounts, payment_methods, payments, "
                 + "cash_transactions, account_transfers, checks, third_parties RESTART IDENTITY CASCADE");
+        // El TRUNCATE de accounts vacía también club_settings por CASCADE; el PDF necesita el nombre del club.
+        jdbc.update("INSERT INTO club_settings (id, club_name) VALUES (1, 'Centro Blanco y Negro') "
+                + "ON CONFLICT (id) DO UPDATE SET club_name = 'Centro Blanco y Negro'");
         today = LocalDate.now(CLUB_ZONE);
         data = new TestData(jdbc);
         data.createUser("secretaria@gmail.com", PASSWORD_HASH, true, "STAFF");
