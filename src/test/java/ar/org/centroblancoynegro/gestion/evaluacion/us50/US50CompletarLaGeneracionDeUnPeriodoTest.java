@@ -199,8 +199,8 @@ class US50CompletarLaGeneracionDeUnPeriodoTest {
         List<Map<String, Object>> rows = charges(late);
         assertThat(rows).hasSize(2);
         assertThat(rows).anySatisfy(row -> assertThat(row).containsEntry("charge_type", "MEMBERSHIP"));
-        assertThat(rows).anySatisfy(row -> assertThat(((Number) row.get("enrollment_id")).longValue())
-                .isEqualTo(enrollment));
+        assertThat(rows).anySatisfy(row -> assertThat(row.get("enrollment_id")).isNotNull()
+                .satisfies(id -> assertThat(((Number) id).longValue()).isEqualTo(enrollment)));
         assertThat(charges(peralta)).hasSize(2);
         assertThat(charges(gomez)).hasSize(2);
     }
