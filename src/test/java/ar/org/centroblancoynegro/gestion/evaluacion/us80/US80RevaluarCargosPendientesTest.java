@@ -219,18 +219,12 @@ class US80RevaluarCargosPendientesTest {
     }
 
     @Test
-    @DisplayName("Sin precio vigente: la previa trae currentPrice null y 0 cargos; confirmar responde NO_PRICE y no toca nada")
+    @DisplayName("Sin precio vigente: la previa y la confirmación responden NO_PRICE y no se toca nada")
     void sinPrecioVigente() {
         jdbc.update("DELETE FROM concept_prices WHERE concept_id = ?", fee);
 
-        HttpResponse<String> response = preview(staff, fee);
-        HttpResponse<String> confirm = confirm(staff, fee);
-
-        assertThat(response.statusCode()).as(response.body()).isEqualTo(200);
-        Object currentPrice = JsonPath.read(response.body(), "$.currentPrice");
-        assertThat(currentPrice).isNull();
-        assertThat(number(response, "$.chargeCount").intValue()).isZero();
-        Errors.verify(confirm, 409, "NO_PRICE");
+        Errors.verify(preview(staff, fee), 409, "NO_PRICE");
+        Errors.verify(confirm(staff, fee), 409, "NO_PRICE");
         assertThat(amount(peraltaDec)).isEqualByComparingTo("15000");
     }
 
@@ -618,7 +612,7 @@ class US80RevaluarCargosPendientesTest {
         jdbc.update("UPDATE charges SET status = 'PAID', payment_id = ? WHERE id = ?", payment, charge);
     }
 
-    /** El cargo en un lote de débito de diciembre en ese estado. */
+    /** El cargo en un lote de débito de su propio período, en ese estado. */
     private void debit(long charge, long member, String status) {
         long person = jdbc.queryForObject("SELECT person_id FROM members WHERE id = ?", Long.class, member);
         long method = jdbc.queryForObject("INSERT INTO payment_methods (code, name, financial_account_type, "
@@ -627,7 +621,8 @@ class US80RevaluarCargosPendientesTest {
                 + "authorized_on) VALUES (?, ?, '0110599520000001234567', DATE '2025-01-01') RETURNING id",
                 Long.class, person, method);
         long batch = jdbc.queryForObject("INSERT INTO debit_batches (billing_period_id, status, presented_on, "
-                + "processed_on) VALUES (?, CAST(? AS debit_batch_status), ?, ?) RETURNING id", Long.class, december,
+                + "processed_on) VALUES (?, CAST(? AS debit_batch_status), ?, ?) RETURNING id", Long.class,
+                jdbc.queryForObject("SELECT billing_period_id FROM charges WHERE id = ?", Long.class, charge),
                 status, "DRAFT".equals(status) ? null : Date.valueOf(today.minusDays(2)),
                 "PROCESSED".equals(status) ? Date.valueOf(today.minusDays(1)) : null);
         String result = "PROCESSED".equals(status) ? "REJECTED" : "PENDING";
